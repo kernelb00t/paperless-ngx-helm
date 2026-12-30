@@ -54,6 +54,19 @@ tests:
           path: spec.plugins[0].isWALArchiver
           value: true
 
+  - it: leaves the PodDisruptionBudget to CNPG by default
+    asserts:
+      - notExists:
+          path: spec.enablePDB
+
+  - it: disables the PodDisruptionBudget on request
+    set:
+      cnpg.enablePDB: false
+    asserts:
+      - equal:
+          path: spec.enablePDB
+          value: false
+
   - it: renders nothing when CNPG is disabled
     set:
       cnpg.enabled: false

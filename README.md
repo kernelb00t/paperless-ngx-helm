@@ -128,6 +128,7 @@ See [`paperless-ngx/values.yaml`](paperless-ngx/values.yaml) for the full, annot
 | `persistence.*.size` | PVC sizes for data / media / export / consume | various |
 | `persistence.*.existingClaim` | Use an existing PVC instead of creating one | `""` |
 | `cnpg.instances` | Number of CloudNativePG instances | `1` |
+| `cnpg.enablePDB` | Let CNPG create a PodDisruptionBudget. Set to `false` so a node hosting a single-instance database can be drained | `true` |
 | `cnpg.storage.size` | Storage size for the Postgres cluster | `10Gi` |
 | `cnpg.postgresVersion` | PostgreSQL major version (image tag unless `cnpg.image.tag` is set) | `18` |
 | `cnpg.appSecret` | Existing `basic-auth` secret for the app user (empty = CNPG generates `<cluster>-app`) | `""` |

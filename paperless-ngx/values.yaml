@@ -217,6 +217,10 @@ cnpg:
   clusterName: ""
   # -- Number of PostgreSQL instances in the cluster
   instances: 1
+  # -- Let CloudNativePG manage a PodDisruptionBudget for the cluster. With a
+  # single instance that PDB blocks `kubectl drain` of the node hosting the
+  # database; set to `false` to allow draining (at the cost of a short outage).
+  enablePDB: true
   # -- PostgreSQL major version, used as the image tag when `cnpg.image.tag`
   # is empty. IMPORTANT: bumping it performs a major-version upgrade, which
   # CloudNativePG handles in place via `pg_upgrade`:

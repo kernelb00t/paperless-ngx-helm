@@ -28,6 +28,9 @@ paperless:
   # See https://docs.paperless-ngx.com/configuration/ for the full list.
   config:
     # Public URL used for generating links in e-mails / notifications.
+    # Since Paperless-NGX 3.6 its hostname is also the only one the app
+    # answers to (besides localhost). To reach it under other names (e.g. the
+    # in-cluster Service name) list them in PAPERLESS_ALLOWED_HOSTS.
     PAPERLESS_URL: "https://paperless.example.com"
     # Timezone for the application.
     PAPERLESS_TIME_ZONE: "UTC"
@@ -69,6 +72,12 @@ paperless:
     httpGet:
       path: /api/
       port: http
+      # Paperless-NGX >= 3.6 rejects requests whose Host header is not the
+      # PAPERLESS_URL hostname or a loopback name; the kubelet would otherwise
+      # send the pod IP and get HTTP 400.
+      httpHeaders:
+        - name: Host
+          value: localhost
     initialDelaySeconds: 60
     periodSeconds: 30
     failureThreshold: 5
@@ -76,6 +85,12 @@ paperless:
     httpGet:
       path: /api/
       port: http
+      # Paperless-NGX >= 3.6 rejects requests whose Host header is not the
+      # PAPERLESS_URL hostname or a loopback name; the kubelet would otherwise
+      # send the pod IP and get HTTP 400.
+      httpHeaders:
+        - name: Host
+          value: localhost
     initialDelaySeconds: 30
     periodSeconds: 10
     failureThreshold: 3

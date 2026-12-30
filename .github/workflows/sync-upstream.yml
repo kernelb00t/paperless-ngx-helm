@@ -13,6 +13,10 @@ name: Sync Upstream Paperless-NGX
 #   - A PAT stored as secret `GH_PAT` is recommended so that CI triggers on
 #     the created PR.  Without it the default GITHUB_TOKEN is used, which will
 #     NOT trigger CI workflows on the PR (auto-merge will be set but CI won't run).
+#   - If `GH_PAT` is missing, expired or revoked the run falls back to
+#     GITHUB_TOKEN and emits a warning instead of failing.  That fallback needs
+#     Settings → Actions → General → "Allow GitHub Actions to create and
+#     approve pull requests".
 
 on:
   schedule:
@@ -23,6 +27,10 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
 env:
   COMPOSE_URL: "https://raw.githubusercontent.com/paperless-ngx/paperless-ngx/main/docker/compose/docker-compose.postgres-tika.yml"
   COMPOSE_REF: ".github/upstream/docker-compose.postgres-tika.yml"
@@ -31,25 +39,12 @@ jobs:
   sync:
     name: Check and sync upstream
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       # -----------------------------------------------------------------------
       - name: Checkout
         uses: actions/checkout@v7
-
-      # -----------------------------------------------------------------------
-      - name: Install yq
-        run: |
-          YQ_VERSION=$(curl -fsSL \
-            -H "Authorization: Bearer ${{ github.token }}" \
-            "https://api.github.com/repos/mikefarah/yq/releases/latest" \
-            2>/dev/null \
-            | jq -r '.tag_name // "v4.44.3"' \
-            || echo "v4.44.3")
-          echo "Installing yq ${YQ_VERSION}"
-          sudo wget -qO /usr/local/bin/yq \
-            "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_amd64"
-          sudo chmod +x /usr/local/bin/yq
 
       # -----------------------------------------------------------------------
       - name: Install crane
@@ -340,20 +335,43 @@ jobs:
           echo "compose_note=${COMPOSE_NOTE}" >> "${GITHUB_OUTPUT}"
 
       # -----------------------------------------------------------------------
+      # An expired GH_PAT used to fail every run at the push step.  Check it
+      # first and fall back to GITHUB_TOKEN so the PR is still opened.
+      - name: Select token
+        if: steps.compute.outputs.has_changes == 'true'
+        id: token
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          DEFAULT_TOKEN: ${{ github.token }}
+        run: |
+          TOKEN="${DEFAULT_TOKEN}"
+          if [ -z "${GH_PAT}" ]; then
+            echo "::warning::Secret GH_PAT is not set - using GITHUB_TOKEN; CI will not run on the sync PR."
+          elif curl -fsS -o /dev/null \
+              -H "Authorization: Bearer ${GH_PAT}" \
+              "${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}"; then
+            TOKEN="${GH_PAT}"
+          else
+            echo "::warning::Secret GH_PAT is expired or invalid - renew it. Using GITHUB_TOKEN; CI will not run on the sync PR."
+          fi
+          echo "::add-mask::${TOKEN}"
+          echo "token=${TOKEN}" >> "${GITHUB_OUTPUT}"
+
+      # -----------------------------------------------------------------------
       - name: Create Pull Request
         if: steps.compute.outputs.has_changes == 'true'
         id: create-pr
         uses: peter-evans/create-pull-request@v8
         with:
-          # Use GH_PAT when available so the PR triggers the CI workflow.
-          # Without a PAT the default GITHUB_TOKEN is used, but CI will NOT
-          # auto-trigger on the resulting PR (auto-merge will be pending forever).
-          token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          # GH_PAT when valid (so the PR triggers CI), GITHUB_TOKEN otherwise.
+          token: ${{ steps.token.outputs.token }}
           commit-message: |
             chore(deps): sync upstream paperless-ngx ${{ steps.compute.outputs.new_app_version }}
 
             Chart version: ${{ steps.compute.outputs.new_chart_version }}
-          branch: "chore/sync-upstream-${{ steps.compute.outputs.new_app_version }}"
+          # Fixed branch: a newer upstream version updates the open PR instead
+          # of stacking a second one next to it.
+          branch: chore/sync-upstream
           delete-branch: true
           title: "chore(deps): bump paperless-ngx to ${{ steps.compute.outputs.new_app_version }} (chart ${{ steps.compute.outputs.new_chart_version }})"
           body: |
@@ -379,6 +397,7 @@ jobs:
           steps.strategy.outputs.automerge == 'true' &&
           steps.create-pr.outputs.pull-request-number != ''
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
         run: |
-          gh pr merge --auto --squash "${{ steps.create-pr.outputs.pull-request-number }}"
+          gh pr merge --auto --squash "${PR_NUMBER}"

@@ -283,7 +283,7 @@ redis:
   enabled: true
   image:
     repository: docker.io/valkey/valkey
-    tag: "9-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11"
+    tag: "9-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c"
     pullPolicy: IfNotPresent
   service:
     port: 6379
@@ -326,7 +326,7 @@ gotenberg:
   enabled: true
   image:
     repository: docker.io/gotenberg/gotenberg
-    tag: "8.37@sha256:f29984bd1e226bf1b93ba90af06000afa8b315853e99d27b9aaa41b93f15c769"
+    tag: "8.38@sha256:aa552cc115db488e0f0bcb07446aac13071ad51505b642c84bb894500907b42b"
     pullPolicy: IfNotPresent
   service:
     port: 3000

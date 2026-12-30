@@ -86,11 +86,22 @@ jobs:
           echo "Chart version : ${VERSION}"
           echo "App version   : ${APP_VERSION}"
 
+          # chart-releaser creates the tag *after* the notes are written, so
+          # "--latest" would describe the previous release.  Describe the
+          # commits since the last tag under the tag about to be created; only
+          # when re-running for an existing tag is "--latest" the right range.
+          TAG="${{ env.CHART_DIR }}-${VERSION}"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "cliff_args=--latest --strip header" >> "$GITHUB_OUTPUT"
+          else
+            echo "cliff_args=--unreleased --tag ${TAG} --strip header" >> "$GITHUB_OUTPUT"
+          fi
+
       # -----------------------------------------------------------------------
       - name: Generate per-release notes (for GitHub Release body)
         uses: orhun/git-cliff-action@v4
         with:
-          args: --latest --strip header
+          args: ${{ steps.chart.outputs.cliff_args }}
         env:
           OUTPUT: ${{ env.CHART_DIR }}/RELEASE_NOTES.md
           GITHUB_REPO: ${{ github.repository }}

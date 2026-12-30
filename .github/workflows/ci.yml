@@ -11,6 +11,12 @@ permissions:
   contents: read
   security-events: write
 
+# A new push to a pull request supersedes the run in progress; every other
+# run gets its own group, so runs on main are neither cancelled nor dropped.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # ---------------------------------------------------------------------------
   # Job 0 – Detect whether CI should run for this change set
@@ -18,6 +24,7 @@ jobs:
   changes:
     name: Detect chart-related changes
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       run_ci: ${{ steps.filter.outputs.run_ci }}
     steps:
@@ -41,6 +48,7 @@ jobs:
   kube-linter:
     name: Kube-linter
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: changes
     if: needs.changes.outputs.run_ci == 'true'
     steps:
@@ -67,6 +75,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [changes]
     if: needs.changes.outputs.run_ci == 'true'
     steps:

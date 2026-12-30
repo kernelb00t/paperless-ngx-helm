@@ -36,7 +36,7 @@ spec:
           command:
             - gotenberg
             - "--chromium-disable-javascript=true"
-            - "--chromium-allow-list=file:///tmp/.*"
+            - "--chromium-allow-list=^file:///tmp/.*"
           ports:
             - name: http
               containerPort: {{ .Values.gotenberg.service.port }}

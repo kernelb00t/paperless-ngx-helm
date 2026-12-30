@@ -17,6 +17,9 @@ spec:
   {{- end }}
 
   instances: {{ .Values.cnpg.instances }}
+  {{- if eq (toString .Values.cnpg.enablePDB) "false" }}
+  enablePDB: false
+  {{- end }}
 
   imageName: "{{ .Values.cnpg.image.repository }}:{{ .Values.cnpg.image.tag | default (toString .Values.cnpg.postgresVersion) }}"
 

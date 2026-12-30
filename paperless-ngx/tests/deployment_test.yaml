@@ -264,3 +264,16 @@ tests:
     asserts:
       - exists:
           path: spec.template.metadata.annotations["checksum/config"]
+
+  - it: probes with a Host header Paperless-NGX accepts
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.httpHeaders[0]
+          value:
+            name: Host
+            value: localhost
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.httpHeaders[0]
+          value:
+            name: Host
+            value: localhost

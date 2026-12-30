@@ -11,10 +11,10 @@ permissions:
   contents: read
   security-events: write
 
-# A new push to a pull request supersedes the run in progress; runs on main
-# are never cancelled.
+# A new push to a pull request supersedes the run in progress; every other
+# run gets its own group, so runs on main are neither cancelled nor dropped.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

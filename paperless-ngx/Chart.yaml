@@ -2,14 +2,13 @@ apiVersion: v2
 name: paperless-ngx
 description: >
   A fully-featured Helm chart for Paperless-NGX with PostgreSQL (CloudNativePG), Redis, Gotenberg and Tika.
-
 type: application
 # Chart version is independent from appVersion and follows SemVer (x.y.z).
 # Policy:
 # - appVersion updates (upstream Paperless-NGX) bump chart MINOR.
 # - other chart-only updates bump chart PATCH.
-version: 1.8.2
-appVersion: "3.3.0"
+version: 1.9.0
+appVersion: "3.6.3"
 keywords:
   - paperless
   - document-management
